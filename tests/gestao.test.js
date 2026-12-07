@@ -44,3 +44,20 @@ test('destinos de login são fechados, sem redirecionamento externo arbitrário'
   assert.equal(E.safePath('https://example.com'), '/painel/gestao/');
   assert.equal(E.safePath('/rascunho/gestao/'), '/rascunho/gestao/');
 });
+
+test('preview autenticado recusa escrita de DRE e metas antes de chegar ao banco', async () => {
+  for (const resource of ['dre', 'metas']) {
+    let writes = 0;
+    const sandbox = { module: { exports: {} }, require: (name) => {
+      if (name === './_lib/auth') return { sessionFromReq: () => ({ email: 'teste@prls.com.br' }) };
+      if (name === './_lib/supa') return { upsertDreMany: () => { writes++; }, setKv: () => { writes++; } };
+      throw new Error('Dependência inesperada: ' + name);
+    }};
+    vm.runInNewContext(fs.readFileSync(require.resolve('../api/' + resource), 'utf8'), sandbox);
+    const response = { setHeader() {}, end(body) { this.body = JSON.parse(body); } };
+    await sandbox.module.exports({ method: 'POST', query: { preview: '1' }, body: {} }, response);
+    assert.equal(response.statusCode, 409);
+    assert.equal(writes, 0);
+    assert.match(response.body.error, /somente leitura/);
+  }
+});
