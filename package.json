@@ -1,9 +1,13 @@
 {
-  "name": "prls-os-site",
-  "version": "1.0.0",
+  "name": "prls-gestao",
+  "version": "2.0.0",
   "private": true,
-  "description": "Portal PRLS OS — backend (Bling + DRE + auth magic-link)",
+  "description": "Gestão da PRLS: operação, áreas e diretoria",
   "dependencies": {
     "nodemailer": "^6.9.14"
+  },
+  "scripts": {
+    "build": "python3 _src/compile.py",
+    "test": "node --test tests/*.test.js"
   }
 }

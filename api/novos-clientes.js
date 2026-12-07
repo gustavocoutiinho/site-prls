@@ -24,14 +24,14 @@ module.exports = async (req, res) => {
       const calc = new Date(cache.calculado_em).getTime();
       const definitivo = fechado && calc > new Date(fim + 'T23:59:59').getTime();
       if (definitivo || Date.now() - calc < 6 * 3600 * 1000) { // varredura pesada do histórico: cacheia 6h no corrente
-        res.statusCode = 200; res.end(JSON.stringify(Object.assign({ cache: true }, cache.valor))); return;
+        res.statusCode = 200; res.end(JSON.stringify(Object.assign({}, cache.valor, { cache: true, calculado_em: cache.calculado_em }))); return;
       }
     }
     const r = await fetchNovosClientes(inicio, fim);
     const out = Object.assign({ inicio, fim }, r);
     try { await setKv(chave, out); } catch (e) { /* best-effort */ }
     res.statusCode = 200;
-    res.end(JSON.stringify(Object.assign({ cache: false }, out)));
+    res.end(JSON.stringify(Object.assign({}, out, { cache: false, calculado_em: new Date().toISOString() })));
   } catch (e) {
     const status = /bling_nao_conectado|bling_sem_refresh/.test(e.message) ? 409 : 500;
     res.statusCode = status;

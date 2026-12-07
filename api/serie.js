@@ -18,7 +18,7 @@ module.exports = async (req, res) => {
     const fechs = await getFechamentos(calc.map((r) => r.mes));
     const serie = calc.map((r) => (fechs[r.mes] ? aplica(r, 'faturamento', fechs[r.mes]) : r));
     res.statusCode = 200;
-    res.end(JSON.stringify({ meses, serie }));
+    res.end(JSON.stringify({ meses, serie, calculado_em: serie.length ? serie[serie.length - 1].calculado_em : null }));
   } catch (e) {
     const status = /bling_nao_conectado|bling_sem_refresh/.test(e.message) ? 409 : 500;
     res.statusCode = status;

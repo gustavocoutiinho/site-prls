@@ -19,13 +19,13 @@ module.exports = async (req, res) => {
     if (cache && cache.valor) {
       const calc = new Date(cache.calculado_em).getTime();
       if (Date.now() - calc < 6 * 3600 * 1000) {
-        res.statusCode = 200; res.end(JSON.stringify(Object.assign({ cache: true }, cache.valor))); return;
+        res.statusCode = 200; res.end(JSON.stringify(Object.assign({}, cache.valor, { cache: true, calculado_em: cache.calculado_em }))); return;
       }
     }
     const r = await fetchRFM(fim);
     try { await setKv(chave, r); } catch (e) { /* best-effort */ }
     res.statusCode = 200;
-    res.end(JSON.stringify(Object.assign({ cache: false }, r)));
+    res.end(JSON.stringify(Object.assign({}, r, { cache: false, calculado_em: new Date().toISOString() })));
   } catch (e) {
     const status = /bling_nao_conectado|bling_sem_refresh/.test(e.message) ? 409 : 500;
     res.statusCode = status; res.end(JSON.stringify({ error: e.message, needsAuth: status === 409 }));

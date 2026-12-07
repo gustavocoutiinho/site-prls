@@ -41,7 +41,7 @@ def build_woff2():
 
 def face(family, weight, woff2):
     return (f"@font-face{{font-family:'{family}';font-weight:{weight};font-style:normal;"
-            f"font-display:swap;src:url(/fonts/{woff2}) format('woff2')}}")
+            f"font-display:swap;src:url(./fonts/{woff2}) format('woff2')}}")
 
 
 if "--fonts" in sys.argv:
@@ -55,6 +55,7 @@ if not all((FONTS_OUT / w).exists() for *_, w in FONTS):
 faces = [face(fam, wt, woff2) for fam, wt, _, woff2 in FONTS]
 tpl = (HERE / "prls-os.template.html").read_text()
 tpl = tpl.replace("/*FONTFACES*/", "\n".join(faces))
+tpl = tpl.replace("/*PAGINASGESTAO*/", (HERE / "paginas-gestao.html").read_text())
 # injeta a estrutura + dados reais da DRE (gerados a partir dos xlsx do Gustavo, ver dre-embed.js)
 dre = (HERE / "dre-embed.js").read_text()
 tpl = tpl.replace("/*DREDATA*/", dre)
@@ -63,3 +64,11 @@ tpl = tpl.replace("/*DREDATA*/", dre)
 assert "%%" not in tpl, "sobrou token nao substituido"
 OUT.write_text(tpl)
 print(f"OK -> {OUT} ({OUT.stat().st_size//1024} KB) · fontes por URL em /fonts/*.woff2 (cache 1 ano)")
+
+# Só recursos públicos entram no diretório servido.
+import shutil
+public = HERE.parent / 'public'
+public.mkdir(exist_ok=True)
+shutil.copy2(OUT, public / 'index.html')
+for directory in ['assets', 'fonts']:
+    shutil.copytree(HERE.parent / directory, public / directory, dirs_exist_ok=True)

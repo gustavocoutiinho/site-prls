@@ -39,7 +39,7 @@ module.exports = async (req, res) => {
       // período fechado: definitivo só 10 dias depois (o Bling ainda muda); até lá vale 6h
       const definitivo = fechado && calc > new Date(fim + 'T23:59:59').getTime() + 10 * 86400000;
       if (definitivo || Date.now() - calc < (fechado ? 6 * 3600 * 1000 : 4 * 60 * 1000)) { // corrente: 4min, "quase ao vivo" sem martelar as APIs
-        res.statusCode = 200; res.end(JSON.stringify(comOficial(Object.assign({ cache: true }, cache.valor)))); return;
+        res.statusCode = 200; res.end(JSON.stringify(comOficial(Object.assign({}, cache.valor, { cache: true, calculado_em: cache.calculado_em })))); return;
       }
     }
 
@@ -53,7 +53,9 @@ module.exports = async (req, res) => {
     ]);
     const ok = (s) => s.status === 'fulfilled';
     const err = (s) => String((s.reason && s.reason.message) || s.reason || 'erro');
+    const collectedAt = new Date().toISOString();
     const out = {
+      calculado_em: collectedAt,
       periodo: { inicio, fim, hoje },
       bling: ok(fat)
         ? { ok: true, faturamento: fat.value.total, pedidos: fat.value.pedidos, clientesUnicos: fat.value.clientesUnicos }
@@ -77,12 +79,13 @@ module.exports = async (req, res) => {
     if (ant) {
       ['bling', 'dias', 'lojas', 'meta', 'suri'].forEach((k) => {
         if (out[k] && out[k].ok === false && ant[k] && ant[k].ok) {
-          out[k] = Object.assign({}, ant[k], { doCache: true, calculado_em: cacheRow.calculado_em });
+          out[k] = Object.assign({}, ant[k], { doCache: true, calculado_em: ant[k].calculado_em || ant.calculado_em || cacheRow.calculado_em });
         }
       });
     }
     // só cacheia se pelo menos o Bling (fonte principal) veio
-    if (out.bling.ok) { try { await setKv(chave, out); } catch (e) { /* best-effort */ } }
+    ['bling', 'dias', 'lojas', 'meta', 'suri', 'pendentes'].forEach((key) => { if (out[key] && out[key].ok && !out[key].doCache) out[key].calculado_em = collectedAt; });
+    if (out.bling.ok && !out.bling.doCache) { try { await setKv(chave, out); } catch (e) { /* best-effort */ } }
     res.statusCode = 200;
     res.end(JSON.stringify(comOficial(Object.assign({ cache: false }, out))));
   } catch (e) {

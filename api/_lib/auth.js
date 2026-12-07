@@ -45,7 +45,7 @@ function emailAllowed(email) {
   if (ALLOWED_EMAILS.includes(email)) return true;
   return ALLOWED.includes(email.split('@')[1]);
 }
-function makeMagic(email) { return sign({ t: 'm', email: email.toLowerCase(), exp: Date.now() + 15 * 60 * 1000 }); }
+function makeMagic(email, path, ttl) { return sign({ t: 'm', email: email.toLowerCase(), path: require('./endereco').safePath(path), exp: Date.now() + (ttl || 15 * 60 * 1000) }); }
 function makeSession(email) {
   const days = Number(process.env.AUTH_SESSION_DAYS || 8);
   return sign({ t: 's', email: email.toLowerCase(), exp: Date.now() + days * 86400000 });
@@ -82,14 +82,14 @@ async function sendMagicEmail(email, link) {
   await t.sendMail({
     from: process.env.AUTH_EMAIL_FROM || process.env.SMTP_USER,
     to: email,
-    subject: 'Seu acesso ao PRLS OS',
-    text: `Entre no portal PRLS OS: ${link}  (expira em 15 minutos)`,
+    subject: 'Seu acesso ao PRLS Gestão',
+    text: `Entre no portal PRLS Gestão: ${link}  (expira em 15 minutos)`,
     html: `<div style="font-family:-apple-system,Segoe UI,sans-serif;max-width:460px;margin:0 auto;padding:8px">
-      <div style="font-weight:800;font-size:18px;letter-spacing:-.01em;margin-bottom:6px">PRLS OS</div>
-      <div style="color:#555;font-size:13px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:20px">Sistema Operacional</div>
+      <div style="font-weight:800;font-size:18px;letter-spacing:-.01em;margin-bottom:6px">PRLS Gestão</div>
+      <div style="color:#555;font-size:13px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:20px">Gestão da empresa</div>
       <p style="font-size:15px;color:#222">Clique no botão para entrar no portal:</p>
       <p style="margin:22px 0"><a href="${link}" style="display:inline-block;background:#4562FF;color:#fff;padding:13px 26px;border-radius:9px;text-decoration:none;font-weight:700;font-size:14px">Entrar no portal</a></p>
-      <p style="color:#999;font-size:12.5px;line-height:1.5">O link expira em 15 minutos e só funciona uma vez. Se você não pediu este acesso, ignore este e-mail.</p>
+      <p style="color:#999;font-size:12.5px;line-height:1.5">O link expira em 15 minutos . Se você não pediu este acesso, ignore este e-mail.</p>
     </div>`,
   });
 }

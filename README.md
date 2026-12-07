@@ -69,3 +69,31 @@ público inteiro (gmail.com abriria o portal pro mundo).
 
 - Incorporar as 6 páginas antigas (Marca, ICP, Calendário, Rotina, Automação, Financeiro) ao app no estilo KV. Hoje elas seguem preservadas no estilo antigo, acessíveis por URL mas fora do menu novo.
 - Conteúdo: o Dashboard mostra "Módulos mapeados: 07" (valor herdado do original), mas há 11 módulos. Confirmar com o dono antes de corrigir.
+# Gestão da PRLS
+
+Aplicação de gestão com três níveis de leitura: Meu dia (execução), Gestão (áreas) e Diretoria (decisões). Processos e integrações ficam em entradas próprias.
+
+## Endereços
+
+- Oficial: `https://prls.minerbz.com.br/painel/gestao/`
+- Preview protegido, somente leitura: `https://prls.minerbz.com.br/rascunho/gestao/`
+- `prls.vercel.app` mantém as APIs e o acesso anterior durante a transição.
+- O projeto `porta-prls` encaminha esses caminhos. A raiz continua atendendo o CRM pelo endereço existente `crm-prls.minerbz.com.br`.
+
+## Desenvolvimento
+
+Edite `_src/prls-os.template.html`, `_src/paginas-gestao.html` e `assets/gestao*`. `npm run build` compila a versão pública em `public/` e atualiza `index.html`. `npm test` executa os testes de integrações e regras de gestão. O diretório `public/` contém somente os recursos destinados ao navegador.
+
+As rotas antigas de Cockpit e Comercial convergem em Vendas; Indicadores e Tático convergem em Marketing. Os identificadores internos permanecem estáveis para conservar as integrações. Nenhum dado é excluído nessa consolidação.
+
+## Dados e limites
+
+Bling é a fonte única de faturamento. Shopify não é somada novamente. Receita total dividida pelo gasto no Meta é uma razão geral, sem atribuição; gasto por comprador não é CAC de novos clientes. Conversão só deve ser publicada quando conversa e pedido estiverem vinculados.
+
+A DRE fica pendente enquanto faltarem registros nos grupos principais. Mesmo com os grupos preenchidos, o resultado é uma prévia dos lançamentos e exige conferência da equipe. A planilha de contas a pagar não é alterada nem apresentada como integração automática. Responsáveis e prazos continuam no Asana.
+
+## Publicação
+
+O projeto Vercel é `site-prls`, ID `prj_59yzsajVgrPI42IMdJHMAuxR2YTq`. Conferir o commit servido antes de promover. Para testar com as credenciais existentes sem expô-las nem copiá-las, usar um deploy de produção com `--skip-domain`, verificar e depois promover. O projeto está ligado ao repositório `gustavocoutiinho/site-prls`.
+
+O ponto de partida desta reorganização foi recuperado do deploy `dpl_ErwS4SJdjtp6HYPSpYJJ6egKb2HA`, pois a antiga `main` não continha a aplicação inteira. O commit de preservação mantém os arquivos exatamente como publicados, incluindo as correções de Suri e da ponte B2C.

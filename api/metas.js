@@ -10,6 +10,7 @@ module.exports = async (req, res) => {
   res.setHeader('Content-Type', 'application/json');
   res.setHeader('Cache-Control', 'private, no-store');
   if (!sessionFromReq(req)) { res.statusCode = 401; res.end(JSON.stringify({ error: 'nao_autenticado' })); return; }
+  if (req.method !== 'GET' && req.query && req.query.preview === '1') { res.statusCode = 409; res.end(JSON.stringify({ error: 'O preview é somente leitura. Abra a versão oficial para salvar.' })); return; }
   try {
     if (req.method === 'GET') {
       const periodo = (req.query || {}).periodo;

@@ -37,7 +37,7 @@ module.exports = async (req, res) => {
       const definitivo = fechado && calc > new Date(fim + 'T23:59:59').getTime() + 10 * 86400000;
       const idadeMs = Date.now() - calc;
       if (definitivo || idadeMs < (fechado ? 6 * 3600 * 1000 : 5 * 60 * 1000)) {
-        res.statusCode = 200; res.end(JSON.stringify(aplica(Object.assign({ cache: true }, cache.valor), 'faturamento', fech))); return;
+        res.statusCode = 200; res.end(JSON.stringify(aplica(Object.assign({}, cache.valor, { cache: true, calculado_em: cache.calculado_em }), 'faturamento', fech))); return;
       }
     }
 
@@ -45,7 +45,7 @@ module.exports = async (req, res) => {
     const out = { faturamento: r.total, pedidos: r.pedidos, clientesUnicos: r.clientesUnicos, inicio, fim };
     try { await setKv(chave, out); } catch (e) { /* best-effort */ }
     res.statusCode = 200;
-    res.end(JSON.stringify(aplica(Object.assign({ cache: false }, out), 'faturamento', fech)));
+    res.end(JSON.stringify(aplica(Object.assign({}, out, { cache: false, calculado_em: new Date().toISOString() }), 'faturamento', fech)));
   } catch (e) {
     const status = /bling_nao_conectado|bling_sem_refresh/.test(e.message) ? 409 : 500;
     res.statusCode = status;

@@ -549,13 +549,13 @@ async function fetchSerieCached(meses, force) {
         const inicioMesSeguinte = new Date(meta.y, meta.m + 1, 1).getTime();
         const carencia = inicioMesSeguinte + 10 * 86400000;
         const recente = calc >= inicioMesSeguinte && (Date.now() - calc) < 6 * 3600 * 1000;
-        if (calc >= carencia || (!force && recente)) { out.push({ mes: meta.ym, faturamento: c.valor.faturamento, pedidos: c.valor.pedidos }); continue; }
+        if (calc >= carencia || (!force && recente)) { out.push({ mes: meta.ym, faturamento: c.valor.faturamento, pedidos: c.valor.pedidos, calculado_em: c.calculado_em }); continue; }
       } else if (!force && (Date.now() - calc) < 5 * 60 * 1000) {
-        out.push({ mes: meta.ym, faturamento: c.valor.faturamento, pedidos: c.valor.pedidos }); continue;
+        out.push({ mes: meta.ym, faturamento: c.valor.faturamento, pedidos: c.valor.pedidos, calculado_em: c.calculado_em }); continue;
       }
     }
     const r = await fetchMes(meta.y, meta.m);
-    out.push({ mes: meta.ym, faturamento: r.faturamento, pedidos: r.pedidos });
+    out.push({ mes: meta.ym, faturamento: r.faturamento, pedidos: r.pedidos, calculado_em: new Date().toISOString() });
     try { await setKv(chave, { faturamento: r.faturamento, pedidos: r.pedidos }); } catch (e) { /* best-effort */ }
   }
   return out;

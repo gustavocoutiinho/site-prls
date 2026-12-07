@@ -43,7 +43,7 @@ module.exports = async (req, res) => {
     }
     const out = Object.assign({ inicio, fim }, r);
     try { await setKv(chave, out); } catch (e) { /* best-effort */ }
-    res.statusCode = 200; res.end(JSON.stringify(Object.assign({ cache: false }, out)));
+    res.statusCode = 200; res.end(JSON.stringify(Object.assign({}, out, { cache: false, calculado_em: new Date().toISOString() })));
   } catch (e) {
     const status = /bling_nao_conectado|bling_sem_refresh/.test(e.message) ? 409 : 500;
     res.statusCode = status; res.end(JSON.stringify({ error: e.message, needsAuth: status === 409 }));
