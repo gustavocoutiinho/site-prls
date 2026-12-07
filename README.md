@@ -65,10 +65,6 @@ Login por magic link. Autorizados por domínio em `AUTH_ALLOWED_DOMAINS` (prls.c
 e, para convidados de fora, e-mail por e-mail em `AUTH_ALLOWED_EMAILS`. Nunca liberar um domínio
 público inteiro (gmail.com abriria o portal pro mundo).
 
-## Pendente
-
-- Incorporar as 6 páginas antigas (Marca, ICP, Calendário, Rotina, Automação, Financeiro) ao app no estilo KV. Hoje elas seguem preservadas no estilo antigo, acessíveis por URL mas fora do menu novo.
-- Conteúdo: o Dashboard mostra "Módulos mapeados: 07" (valor herdado do original), mas há 11 módulos. Confirmar com o dono antes de corrigir.
 # Gestão da PRLS
 
 Aplicação de gestão com três níveis de leitura: Meu dia (execução), Gestão (áreas) e Diretoria (decisões). Processos e integrações ficam em entradas próprias.
@@ -77,7 +73,7 @@ Aplicação de gestão com três níveis de leitura: Meu dia (execução), Gest�
 
 - Oficial: `https://prls.minerbz.com.br/painel/gestao/`
 - Preview protegido, somente leitura: `https://prls.minerbz.com.br/rascunho/gestao/`
-- `prls.vercel.app` mantém as APIs e o acesso anterior durante a transição.
+- `prls.vercel.app` redireciona a entrada para o endereço oficial e mantém as APIs e o retorno do OAuth. A tela de login oferece continuidade da sessão anterior.
 - O projeto `porta-prls` encaminha esses caminhos. A raiz continua atendendo o CRM pelo endereço existente `crm-prls.minerbz.com.br`.
 
 ## Desenvolvimento
