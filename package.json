@@ -4,10 +4,28 @@
   "private": true,
   "description": "Gestão da PRLS: operação, áreas e diretoria",
   "dependencies": {
-    "nodemailer": "^6.9.14"
+    "clsx": "2.1.1",
+    "lucide-react": "1.88.0",
+    "motion": "15.0.1",
+    "nodemailer": "^6.9.14",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwind-merge": "3.7.3"
   },
   "scripts": {
-    "build": "python3 _src/compile.py",
-    "test": "node --test tests/*.test.js"
+    "build": "vite build && python3 _src/compile.py",
+    "test": "node --test tests/*.test.js && tsx --test tests/corbel.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "tailwindcss": "4.3.5",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2",
+    "vite": "8.4.1"
   }
 }
