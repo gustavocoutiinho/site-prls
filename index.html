@@ -2400,7 +2400,7 @@ window.DRE_HIST={"2025-09": {"FAT": 218262.87, "fat_site": 29528.74, "fat_atend"
   window.__swr=function(key,url,apply,groupKey){
     var c=window.__store.get(key), had=!!(c&&c.v!==undefined);
     if(had) apply(c.v,{fromCache:true,ts:window.PRLS.timestamp(c.v),ok:true});
-    var gk=groupKey, myGen=0;
+    var gk=groupKey||key.replace(/\d{4}-\d{2}(?:-\d{2})?/g,'periodo'), myGen=0;
     if(gk){ __swrGen[gk]=(__swrGen[gk]||0)+1; myGen=__swrGen[gk]; }
     function obsoleta(){ return gk && __swrGen[gk]!==myGen; }
     return fetch(url).then(function(r){ return r.json().then(function(j){ return {ok:r.ok,j:j,status:r.status}; }); }).then(function(res){
@@ -2850,11 +2850,7 @@ window.DRE_HIST={"2025-09": {"FAT": 218262.87, "fat_site": 29528.74, "fat_atend"
     function fatBling(p){ if(!serie) return 0; for(var i=0;i<serie.length;i++){ if(serie[i].mes===p) return serie[i].faturamento||0; } return 0; }
     function pedBling(p){ if(!serie) return 0; for(var i=0;i<serie.length;i++){ if(serie[i].mes===p) return serie[i].pedidos||0; } return 0; }
     // "Tem DRE" = alguém lançou custo/despesa naquele mês (faturamento sozinho não faz margem).
-    function temDre(p){
-      var v=valsDe(p), tem=false;
-      Object.keys(v).forEach(function(k){ if(k!=='FAT'&&k.indexOf('fat_')!==0&&Number(v[k]||0)!==0) tem=true; });
-      return tem;
-    }
+    function temDre(p){ return window.PRLS.dreCoverage(valsDe(p), EST).complete; }
 
     function calcular(){
       var ms=trimestre();
@@ -2866,6 +2862,7 @@ window.DRE_HIST={"2025-09": {"FAT": 218262.87, "fat_site": 29528.74, "fat_atend"
       ['FAT','IMP','CSV','DV','SGA','MKT','PES','ADM','TER','EBITDA','LL','RL','LB','DF','TL','imp_desc','csv_mp','dv_comissao'].forEach(function(k){
         tri[k]=linhas.reduce(function(a,l){ return a+(l.o[k]||0); },0);
       });
+      tri.completa=linhas.every(function(l){return l.dre;});
       tri.pedidos=linhas.reduce(function(a,l){ return a+(l.pedidos||0); },0);
       return { ms:ms, linhas:linhas, tri:tri };
     }
@@ -2877,6 +2874,7 @@ window.DRE_HIST={"2025-09": {"FAT": 218262.87, "fat_site": 29528.74, "fat_atend"
       // como "▼"). Nessas linhas a variação é em módulo, com "a mais / a menos" escrito na frente.
       var CUSTO={IMP:1,CSV:1,DV:1,SGA:1,DF:1,TL:1,MKT:1,PES:1,ADM:1,TER:1};
       function varia(){
+        if(!window.PRLS.closedMonth(u.ym))return 'Mês parcial: comparação disponível ao fechar.';
         var cu=u.o[k]||0, ca=a.o[k]||0;
         if(!a.dre&&k!=='FAT') return 'sem base no mês anterior pra comparar.';
         if(Math.abs(ca)<1) return '·';
@@ -2888,7 +2886,7 @@ window.DRE_HIST={"2025-09": {"FAT": 218262.87, "fat_site": 29528.74, "fat_atend"
         return (d>=0?'▲ ':'▼ ')+pct(Math.abs(d))+' vs '+a.lbl+'.';
       }
       if(k==='FAT') return varia();
-      if(!comDre.length) return 'depende da DRE lançada.';
+      if(comDre.length<linhas.length) return 'Resultado pendente: complete a DRE dos três meses.';
       if(k==='LL'){ var mg=tri.FAT?tri.LL/tri.FAT*100:0; return varia()+' Margem do trimestre: '+pct(mg)+'.'; }
       if(k==='IMP'){ var p=tri.FAT?Math.abs(tri.IMP)/tri.FAT*100:0; return 'come '+pct(p)+' do faturamento. '+varia(); }
       if(k==='CSV'){ var p2=tri.FAT?Math.abs(tri.CSV)/tri.FAT*100:0; return pct(p2)+' do faturamento em produto. '+varia(); }
@@ -2915,12 +2913,12 @@ window.DRE_HIST={"2025-09": {"FAT": 218262.87, "fat_site": 29528.74, "fat_atend"
           return '<td class="'+cls(l.o[k]||0)+'">'+brl(l.o[k]||0)+'</td>';
         }).join('');
         var totk=(k==='PE')?(L.filter(function(l){return l.dre;}).reduce(function(a,l){return a+(l.o.PE||0);},0)/Math.max(1,L.filter(function(l){return l.dre;}).length)):tri[k];
-        var tot=(k==='PE')?(brl(totk)+' <small style="color:var(--muted)">/mês</small>'):brl(totk||0);
+        var tot=!tri.completa&&k!=='FAT'?'Pendente':(k==='PE')?(brl(totk)+' <small style="color:var(--muted)">/mês</small>'):brl(totk||0);
         return '<tr'+(destaque?' class="tot"':'')+'><td>'+x[1]+'</td>'+cels+'<td class="'+cls(totk||0)+'">'+tot+'</td><td class="lei">'+leituraLinha(k,L,tri)+'</td></tr>';
       }).join('');
       var mgLiq=tri.FAT?tri.LL/tri.FAT*100:0, mgBruta=tri.FAT?tri.LB/tri.FAT*100:0;
       var ticket=tri.pedidos?tri.FAT/tri.pedidos:0;
-      linhasHtml+='<tr class="tot"><td>Margem líquida</td>'+L.map(function(l){ var m=l.o.FAT?l.o.LL/l.o.FAT*100:0; return (!l.dre)?'<td class="an-vazio">·</td>':'<td class="'+cls(m)+'">'+pct(m)+'</td>'; }).join('')+'<td class="'+cls(mgLiq)+'">'+pct(mgLiq)+'</td><td class="lei">quanto de cada R$ 100 vendidos sobra no fim.</td></tr>';
+      linhasHtml+='<tr class="tot"><td>Margem líquida</td>'+L.map(function(l){ var m=l.o.FAT?l.o.LL/l.o.FAT*100:0; return (!l.dre)?'<td class="an-vazio">·</td>':'<td class="'+cls(m)+'">'+pct(m)+'</td>'; }).join('')+'<td class="'+cls(mgLiq)+'">'+(tri.completa?pct(mgLiq):'Pendente')+'</td><td class="lei">quanto de cada R$ 100 vendidos sobra no fim.</td></tr>';
       linhasHtml+='<tr><td>Pedidos (Bling)</td>'+L.map(function(l){ return '<td>'+(l.pedidos||0).toLocaleString('pt-BR')+'</td>'; }).join('')+'<td>'+tri.pedidos.toLocaleString('pt-BR')+'</td><td class="lei">ticket médio do trimestre: '+brlS(ticket)+'.</td></tr>';
       blocos.push('<div class="block"><div class="block-lbl"><span class="bl-n">Resumo</span><span class="bl-t">O trimestre linha a linha</span><span class="bl-line"></span></div>'
         +'<div class="an-scroll"><table class="an-tbl"><thead><tr><th>Linha</th><th>'+ms[0].lbl+'</th><th>'+ms[1].lbl+'</th><th>'+ms[2].lbl+'</th><th>Trimestre</th><th>Leitura</th></tr></thead><tbody>'
@@ -2967,7 +2965,7 @@ window.DRE_HIST={"2025-09": {"FAT": 218262.87, "fat_site": 29528.74, "fat_atend"
         var peU=Math.abs(u.o.PES||0), peA=Math.abs(a.o.PES||0);
         if(peA>0&&peU>peA*1.3) al.push(['P1','Folha subiu '+pct((peU-peA)/peA*100)+' em um mês','Pessoal foi de '+brlS(peA)+' pra '+brlS(peU)+'.','Conferir contratação, rescisão ou 13º dentro do mês e se a folha cabe no plano.','Gustavo + Julio']);
       }
-      if(serie&&p1.fatBling>0&&a.fatBling>0&&u.fatBling>0&&u.fatBling<a.fatBling&&a.fatBling<p1.fatBling){
+      if(window.PRLS.closedMonth(u.ym)&&serie&&p1.fatBling>0&&a.fatBling>0&&u.fatBling>0&&u.fatBling<a.fatBling&&a.fatBling<p1.fatBling){
         al.push(['P0','Faturamento caindo 3 meses seguidos',p1.lbl+' '+brlS(p1.fatBling)+' → '+a.lbl+' '+brlS(a.fatBling)+' → '+u.lbl+' '+brlS(u.fatBling)+'.','Olhar mix de canal, base de recompra e verba de mídia juntos. Queda em sequência não é sazonalidade.','Gustavo + Miner']);
       }
       if(canais&&canais.canais&&canais.canais.length){
@@ -3062,8 +3060,8 @@ window.DRE_HIST={"2025-09": {"FAT": 218262.87, "fat_site": 29528.74, "fat_atend"
         meses: L.map(function(l){ return { mes:l.lbl, dre_lancada:l.dre, faturamento:Math.round(l.o.FAT||0), pedidos:l.pedidos,
           deducoes:Math.round(l.o.IMP||0), receita_liquida:Math.round(l.o.RL||0), custo_produto:Math.round(l.o.CSV||0),
           despesas_operacionais:Math.round(l.o.SGA||0), marketing:Math.round(l.o.MKT||0), pessoal:Math.round(l.o.PES||0),
-          ebitda:Math.round(l.o.EBITDA||0), lucro_liquido:Math.round(l.o.LL||0), ponto_equilibrio:Math.round(l.o.PE||0) }; }),
-        trimestre_total: { faturamento:Math.round(tri.FAT||0), lucro_liquido:Math.round(tri.LL||0), ebitda:Math.round(tri.EBITDA||0), margem_liquida_pct: tri.FAT?Number((tri.LL/tri.FAT*100).toFixed(1)):null },
+          ebitda:l.dre?Math.round(l.o.EBITDA||0):null, lucro_liquido:l.dre?Math.round(l.o.LL||0):null, ponto_equilibrio:l.dre?Math.round(l.o.PE||0):null }; }),
+        trimestre_total: { faturamento:Math.round(tri.FAT||0), lucro_liquido:tri.completa?Math.round(tri.LL||0):null, ebitda:tri.completa?Math.round(tri.EBITDA||0):null, margem_liquida_pct: tri.completa&&tri.FAT?Number((tri.LL/tri.FAT*100).toFixed(1)):null },
         canais: (canais&&canais.canais)?canais.canais.map(function(x){ return { canal:x.nome, faturamento:Math.round(x.faturamento||0) }; }):null,
         fonte:'Bling (faturamento, pedidos, canais) + DRE lançada no portal. Sem dado do site por fora.'
       };
