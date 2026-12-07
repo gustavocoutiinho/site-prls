@@ -1,17 +1,164 @@
 {
-  "cleanUrls": true,
-  "trailingSlash": false,
-  "rewrites": [
-    { "source": "/calendario", "destination": "/calendario.html" },
-    { "source": "/mapa", "destination": "/index.html" }
+  "cleanUrls": false,
+  "crons": [
+    {
+      "path": "/api/cron/refresh",
+      "schedule": "0 6 * * *"
+    }
   ],
   "headers": [
     {
+      "source": "/fonts/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
       "source": "/(.*)",
       "headers": [
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "X-Frame-Options", "value": "SAMEORIGIN" }
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
       ]
+    },
+    {
+      "source": "/api/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "private, no-store"
+        }
+      ]
+    }
+  ],
+  "buildCommand": "npm run build",
+  "outputDirectory": "public",
+  "rewrites": [
+    {
+      "source": "/painel/gestao/api/:path*",
+      "destination": "/api/:path*"
+    },
+    {
+      "source": "/painel/gestao/assets/:path*",
+      "destination": "/assets/:path*"
+    },
+    {
+      "source": "/painel/gestao/fonts/:path*",
+      "destination": "/fonts/:path*"
+    },
+    {
+      "source": "/painel/gestao/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/rascunho/gestao/api/:path*",
+      "destination": "/api/:path*?preview=1"
+    },
+    {
+      "source": "/rascunho/gestao/assets/:path*",
+      "destination": "/assets/:path*"
+    },
+    {
+      "source": "/rascunho/gestao/fonts/:path*",
+      "destination": "/fonts/:path*"
+    },
+    {
+      "source": "/rascunho/gestao/",
+      "destination": "/index.html"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/painel/gestao",
+      "destination": "/painel/gestao/",
+      "statusCode": 308
+    },
+    {
+      "source": "/rascunho/gestao",
+      "destination": "/rascunho/gestao/",
+      "statusCode": 308
+    },
+    {
+      "source": "/financeiro",
+      "destination": "/painel/gestao/#/financeiro",
+      "statusCode": 308
+    },
+    {
+      "source": "/clientes",
+      "destination": "/painel/gestao/#/clientes",
+      "statusCode": 308
+    },
+    {
+      "source": "/mapa",
+      "destination": "/painel/gestao/#/processos",
+      "statusCode": 308
+    },
+    {
+      "source": "/calendario",
+      "destination": "/painel/gestao/#/conteudo",
+      "statusCode": 308
+    },
+    {
+      "source": "/rotina-vendas",
+      "destination": "/painel/gestao/#/metas-e-comissoes",
+      "statusCode": 308
+    },
+    {
+      "source": "/automacao",
+      "destination": "/painel/gestao/#/integracoes",
+      "statusCode": 308
+    },
+    {
+      "source": "/marca",
+      "destination": "/painel/gestao/#/processos",
+      "statusCode": 308
+    },
+    {
+      "source": "/financeiro.html",
+      "destination": "/painel/gestao/#/financeiro",
+      "statusCode": 308
+    },
+    {
+      "source": "/clientes.html",
+      "destination": "/painel/gestao/#/clientes",
+      "statusCode": 308
+    },
+    {
+      "source": "/mapa.html",
+      "destination": "/painel/gestao/#/processos",
+      "statusCode": 308
+    },
+    {
+      "source": "/calendario.html",
+      "destination": "/painel/gestao/#/conteudo",
+      "statusCode": 308
+    },
+    {
+      "source": "/rotina-vendas.html",
+      "destination": "/painel/gestao/#/metas-e-comissoes",
+      "statusCode": 308
+    },
+    {
+      "source": "/automacao.html",
+      "destination": "/painel/gestao/#/integracoes",
+      "statusCode": 308
+    },
+    {
+      "source": "/marca.html",
+      "destination": "/painel/gestao/#/processos",
+      "statusCode": 308
     }
   ]
 }

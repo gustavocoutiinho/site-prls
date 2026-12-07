@@ -714,7 +714,11 @@
 
 <script>
 (function(){
-  const ENDPOINT = "https://qysuiqrqfcanusyfwuri.supabase.co/functions/v1/prls-dashboard-data";
+  // Onda 2 do Supabase (02/12/2026): edges no miner-plataforma (prls-*), que pedem a chave publicável no header.
+  const SUPA = "https://frocxapiowyjrdhlirnu.supabase.co/functions/v1";
+  const SUPA_PUB = "sb_publishable_8VmdBckIHRXIW7mfub6K4w_ZOVGz8Fz";
+  const SUPA_HDR = { apikey: SUPA_PUB, Authorization: "Bearer " + SUPA_PUB };
+  const ENDPOINT = SUPA + "/prls-dashboard-data";
 
   const state = { range:"24h", automation:"", status:"", search:"" };
   let refreshTimer = null;
@@ -760,7 +764,7 @@
   async function fetchData(){
     setLoading(true);
     try {
-      const res = await fetch(buildUrl(), { cache: "no-store" });
+      const res = await fetch(buildUrl(), { cache: "no-store", headers: SUPA_HDR });
       const data = await res.json();
       if(!data.ok) throw new Error(data.error || "erro desconhecido");
       render(data);
@@ -1185,7 +1189,7 @@
     const btn = document.getElementById("run-dispatcher-btn");
     btn.disabled = true; btn.innerHTML = '<span style="font-family:var(--font-mono);font-size:11px">⏳ rodando...</span>';
     try {
-      const r = await fetch("https://qysuiqrqfcanusyfwuri.supabase.co/functions/v1/suri-dispatcher?force=1", {method:"POST", headers:{"Content-Type":"application/json"}, body:"{}"});
+      const r = await fetch(SUPA + "/prls-suri-dispatcher?force=1", {method:"POST", headers:Object.assign({"Content-Type":"application/json"}, SUPA_HDR), body:"{}"});
       const j = await r.json();
       const sent = (j.results||[]).filter(x=>x.result==="sent").length;
       const skipped = (j.results||[]).filter(x=>x.result?.includes("skipped")).length;
@@ -1200,7 +1204,7 @@
     const btn = document.getElementById("run-health-btn");
     btn.disabled = true; btn.innerHTML = '<span style="font-family:var(--font-mono);font-size:11px">⏳ checando...</span>';
     try {
-      const r = await fetch("https://qysuiqrqfcanusyfwuri.supabase.co/functions/v1/prls-health-check");
+      const r = await fetch(SUPA + "/prls-health-check", { headers: SUPA_HDR });
       const j = await r.json();
       alert(`Health-check: ${j.veredito} ${j.score}/100\n\n${(j.issues||[]).join('\\n') || 'Tudo verde ✓'}`);
       fetchData();
