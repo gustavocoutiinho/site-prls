@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  var P = window.PRLS, current = null, pending = null, loaded = 0, dre = null;
+  var P = window.PRLS, current = null, pending = null, loaded = 0, dre = null, actions = [];
   var money = function (v) { return Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }); };
   function set(id, value) { var el = document.getElementById(id); if (el) el.textContent = value; }
   function month() {
@@ -9,6 +9,7 @@
     return { ym: ym, start: ym + '-01', end: ym + '-' + new Date(parts[0], parts[1], 0).getDate(), day: Number(today.slice(8)), days: new Date(parts[0], parts[1], 0).getDate() };
   }
   function action(title, description, target, label, owner) {
+    actions.push({ title: title, description: description, target: target, label: label, owner: owner });
     var row = document.createElement('article'); row.className = 'flow-action';
     var body = document.createElement('div'), role = document.createElement('span'), h = document.createElement('h3'), text = document.createElement('p'), link = document.createElement('a');
     role.className = 'flow-step'; role.textContent = owner; h.textContent = title; text.textContent = description;
@@ -18,6 +19,7 @@
     body.append(role, h, text); row.append(body, link); return row;
   }
   function render(data, failed) {
+    actions = [];
     var period = month(), b = data && data.bling, box = document.getElementById('diaAcoes'); box.replaceChildren();
     var stamp = P.timestamp(b) || P.timestamp(data);
     set('diaFonte', 'Mês atual · ' + period.ym.split('-').reverse().join('/') + ' · Bling · ' + P.freshness(stamp, data && data.cache || b && b.doCache, failed));
@@ -36,6 +38,8 @@
     ['bling', 'meta', 'suri'].forEach(function (key) { var source = data && data[key]; set('fonte' + key[0].toUpperCase() + key.slice(1), source && source.ok ? P.freshness(P.timestamp(source) || P.timestamp(data), source.doCache || data.cache, failed) : 'Indisponível nesta consulta'); });
     set('fonteDre', coverage ? (coverage.complete ? 'Grupos principais preenchidos · conferir fechamento' : 'Pendente: ' + coverage.missing.join(', ')) : 'Leitura indisponível');
     set('fontesEstado', failed ? 'A consulta falhou. Confira os estados por fonte abaixo.' : 'Período consultado: ' + period.ym + '. Horários de Brasília (UTC−3).');
+    window.__prlsDashboard = { data: data, period: period, target: window.__metaLoja.cache(period.ym), coverage: coverage || null, failed: !!failed, actions: actions };
+    window.dispatchEvent(new Event('prls:dashboard'));
   }
   function load(force) {
     if (!P.ativa('meu-dia') && !P.ativa('integracoes')) return;
@@ -43,9 +47,10 @@
     if (pending) return pending;
     if (!force && current && Date.now() - loaded < 120000) { render(current, false); return; }
     var period = month();
+    window.dispatchEvent(new Event('prls:dashboard-loading'));
     set('diaFonte', 'Consultando fontes do mês atual…'); set('fontesEstado', 'Consultando fontes do mês atual…');
     pending = Promise.allSettled([
-      fetch('/api/overview?inicio=' + period.start + '&fim=' + period.end).then(function (r) { if (!r.ok) throw new Error('Leitura indisponível'); return r.json(); }),
+      fetch('/api/overview?inicio=' + period.start + '&fim=' + period.end + (force ? '&force=1' : '')).then(function (r) { if (!r.ok) throw new Error('Leitura indisponível'); return r.json(); }),
       fetch('/api/dre?periodo=' + period.ym).then(function (r) { if (!r.ok) throw new Error('DRE indisponível'); return r.json(); }),
       window.__metaLoja.get(period.ym)
     ]).then(function (results) {
@@ -67,6 +72,7 @@
     document.getElementById('fontesAtualizar').addEventListener('click', function () { var button = this; button.disabled = true; Promise.resolve(load(true)).finally(function () { button.disabled = false; }); });
     window.addEventListener('hashchange', function () { load(false); });
     window.addEventListener('prls:authenticated', function () { load(false); });
+    window.addEventListener('prls:refresh', function () { load(true); });
     if (location.pathname.startsWith('/rascunho/')) { document.body.classList.add('is-preview'); document.querySelectorAll('.dc-metaloja input,.vm-in input,.d2-in').forEach(function(input){input.disabled=true;}); document.querySelectorAll('.dc-btn.save').forEach(function(button){button.disabled=true;button.textContent='Somente leitura';}); }
     load(false);
   }

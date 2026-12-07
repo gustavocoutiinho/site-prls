@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="pt-BR" data-theme="dark">
+<html lang="pt-BR" data-theme="light">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<meta name="theme-color" content="#0A0A0B" />
+<meta name="theme-color" content="#efefed" />
 <title>Gestão · PRLS | Miner</title>
 <meta name="description" content="Meu dia, gestão por área e diretoria da PRLS. Vendas, produtos, clientes e resultado financeiro em um fluxo claro." />
 <meta property="og:title" content="Gestão · PRLS | Miner" />
@@ -559,6 +559,7 @@ body.auth-checking .auth-gate{display:none}
 </style>
 <link rel="stylesheet" href="./assets/gestao.css" />
 <script src="./assets/gestao.js" defer></script>
+<!--CORBELASSETS-->
 </head>
 <body class="auth-checking">
 <div class="auth-gate" id="authGate">
@@ -578,6 +579,7 @@ body.auth-checking .auth-gate{display:none}
 </div>
 <div class="scrim" id="scrim"></div>
 <a class="skip-link" href="#viewport">Ir para o conteúdo</a>
+<div id="corbel-shell"></div>
 <div class="app">
   <!-- ============ SIDEBAR ============ -->
   <aside class="sidebar" id="sidebar">
@@ -2568,9 +2570,9 @@ body.auth-checking .auth-gate{display:none}
 
   // tema
   var themeBtn=document.getElementById('themeBtn');
-  function applyTheme(t){ root.setAttribute('data-theme',t); try{ localStorage.setItem('prls-theme',t); }catch(e){}
-    var m=document.querySelector('meta[name=theme-color]'); if(m) m.setAttribute('content', t==='light'?'#FBFBF9':'#0A0A0B'); }
-  try{ var saved=localStorage.getItem('prls-theme'); if(saved) root.setAttribute('data-theme',saved); }catch(e){}
+  function applyTheme(t){ root.setAttribute('data-theme',t); try{ localStorage.setItem('prls-corbel-theme',t); }catch(e){}
+    var m=document.querySelector('meta[name=theme-color]'); if(m) m.setAttribute('content', t==='light'?'#efefed':'#0b0b0b'); }
+  try{ var saved=localStorage.getItem('prls-corbel-theme'); if(saved) applyTheme(saved); }catch(e){}
   if(themeBtn) themeBtn.addEventListener('click', function(){ applyTheme(root.getAttribute('data-theme')==='light'?'dark':'light'); });
 
   // drawer mobile

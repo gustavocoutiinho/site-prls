@@ -6,11 +6,11 @@ impedia o cache do navegador e obrigava a baixar tudo até só pra ver a tela de
 Agora elas ficam como arquivos estáticos em ../fonts/*.woff2 (cacheados 1 ano via vercel.json)
 e o compile só injeta os @font-face apontando por URL. index.html cai pra ~234KB.
 
-Uso normal (zero dependência):   cd _src && python3 compile.py   -> gera ../index.html
-Regerar os .woff2 (só ao trocar as fontes, exige fontTools):  python3 compile.py --fonts
-Depois: cd .. && vercel deploy --prod --yes
+Build completo na raiz: npm run build (React/Vite e, depois, este compilador).
+Regerar os .woff2 (só ao trocar as fontes, exige fontTools): python3 _src/compile.py --fonts
+Publicação: PR na main e conferência do commit servido pela Vercel.
 """
-import pathlib, sys
+import pathlib, sys, json
 
 HERE = pathlib.Path(__file__).parent
 FONTS_SRC = HERE / "fonts"          # .otf originais = fonte da verdade
@@ -56,6 +56,12 @@ faces = [face(fam, wt, woff2) for fam, wt, _, woff2 in FONTS]
 tpl = (HERE / "prls-os.template.html").read_text()
 tpl = tpl.replace("/*FONTFACES*/", "\n".join(faces))
 tpl = tpl.replace("/*PAGINASGESTAO*/", (HERE / "paginas-gestao.html").read_text())
+corbel = HERE.parent / '.build' / 'corbel'
+manifest = json.loads((corbel / '.vite' / 'manifest.json').read_text())
+entry = manifest['frontend/main.tsx']
+resources = [f'<link rel="stylesheet" href="./assets/corbel/{css}" />' for css in entry.get('css', [])]
+resources.append(f'<script type="module" src="./assets/corbel/{entry["file"]}"></script>')
+tpl = tpl.replace('<!--CORBELASSETS-->', '\n'.join(resources))
 # injeta a estrutura + dados reais da DRE (gerados a partir dos xlsx do Gustavo, ver dre-embed.js)
 dre = (HERE / "dre-embed.js").read_text()
 tpl = tpl.replace("/*DREDATA*/", dre)
@@ -72,3 +78,4 @@ public.mkdir(exist_ok=True)
 shutil.copy2(OUT, public / 'index.html')
 for directory in ['assets', 'fonts']:
     shutil.copytree(HERE.parent / directory, public / directory, dirs_exist_ok=True)
+shutil.copytree(corbel, public / 'assets' / 'corbel', dirs_exist_ok=True, ignore=shutil.ignore_patterns('.vite'))
